@@ -5,6 +5,13 @@ Created on Tue Aug 25 18:15:10 2026
 @author: windy
 """
 
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+cle = os.environ["OPENROUTER_API_KEY"]
+import time
 import json
 from openai import OpenAI
 import os
@@ -26,13 +33,13 @@ cle = os.environ["OPENROUTER_API_KEY"]
 
 class Agent:
 
-    def __init__(self, nom, modele):
+    def __init__(self, nom, modele , memoire, conversation_id):
 
         self.nom = nom
         self.modele = modele
 
-        self.memoire = unbenannt9.Memoire(self.nom)
-        
+        self.memoire = memoire
+        self.conversation_id = conversation_id
         self.conversation = [] 
         self.client =  OpenAI(
     api_key=cle,
@@ -40,51 +47,51 @@ class Agent:
 )
 
         self.outils = {
-
-            "rechercher": {
-
-                "fonction": self.chercher,
-
-                "description": "Recherche une information",
-
-                "parameters": {
-                    "type": "object",
-
-                    "properties": {
-
-                        "mot": {
-                            "type": "string",
-                            
-                            "description": "Le mot ou le nom à rechercher dans la mémoire"
-                        }
-                    },
-
-                    "required": ["mot"]
+    "rechercher": {
+        "fonction": self.chercher,
+        "description": "Recherche une information",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "mot": {
+                    "type": "string",
+                    "description": "Le mot ou le nom à rechercher dans la mémoire"
                 }
             },
-
-
-            "retenir": {
-
-                "fonction": self.recevoir_et_retenir,
-
-                "description": "Retient une information importante",
-
-                "parameters": {
-                    "type": "object",
-
-                    "properties": {
-
-                        "message": {
-                            "type": "string",
-                            "description": "Le message important à mémoriser"
-                        }
-                    },
-
-                    "required": ["message"]
-                }
-            }
+            "required": ["mot"]
         }
+    },
+
+    "retenir": {
+        "fonction": self.recevoir_et_retenir,
+        "description": "Retient une information importante",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "description": "Le message important à mémoriser"
+                }
+            },
+            "required": ["message"]
+        }
+    },
+
+    "supprimer": {
+        "fonction": self.effacer_memoire,
+        "description": "Supprime une mémoire appartenant à cet agent à partir de son identifiant.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "memoire_id": {
+                    "type": "integer",
+                    "description": "Identifiant de la mémoire à supprimer"
+                }
+            },
+            "required": ["memoire_id"]
+        }
+    }
+}
 
 
     # ========================================================
@@ -128,155 +135,204 @@ class Agent:
       if nom_outil not in self.outils:
             return f"L'outil {nom_outil}  ne se trouve pas dans le dictionnaire"
       try:
-        argument = json.loads(
+         argument = json.loads(
             appel.function.arguments
         )
-        
-        outil = self.outils[nom_outil]
+      except json.JSONDecodeError:
+           return "the transmited argument are invalid"  
+      if not isinstance(argument, dict):
+          return "Les arguments de l'outil doivent être un objet JSON."
+      
+      outil = self.outils[nom_outil]
          
-        valeur_obligatoire = outil["parameters"]["required"]
-        parametre = outil["parameters"]["properties"]
-        correspondance = {"string": str ,
+      valeur_obligatoire = outil["parameters"]["required"]
+      for p in valeur_obligatoire:
+            if p not in argument.keys():
+                return f" the required parameter {p}  missing "
+      parametre = outil["parameters"]["properties"]
+      for p in argument.keys():
+            if p not in parametre:
+                return f"the parameter {p} is not allowed for this tool "
+      correspondance = {"string": str ,
                          "integer": int ,
                          "boolean" : bool ,
                          "object" : dict ,
                          "array" : list,}
-        for nom_parametre in valeur_obligatoire:
+      for nom_parametre in valeur_obligatoire:
             valeur = argument.get(nom_parametre)
+
             if valeur is None:
                 return f"le parametre {nom_parametre} est obligatoire "
             type_attendu = parametre[nom_parametre]["type"]
             type_python = correspondance[type_attendu]
+            if type_attendu == "integer" and type(valeur) is bool:
+                return "The value have to be a integer not a boolean"
             if not isinstance(valeur, type_python):
               return (
                 f"le parametre {nom_parametre} doit etre du type "
                 f"{type_attendu}")
-            
-        fonction = outil["fonction"]
+           
+      fonction = outil["fonction"]
     
-
+      try: 
         resultat = fonction(**argument)
+      except Exception as erreur:
+        print(
+                f"Erreur dans l'outil '{nom_outil}' : "
+                f"{type(erreur).__name__}: {erreur}"
+            )  
+              
+        return "Une erreur est survenue pendant l'exécution de l'outil "
        
 
-        return resultat
-      except Exception as e:
-            return f"Erreur lors de l'execution de {e}"
-
+      return resultat
+     
     # ========================================================
     # BOUCLE PRINCIPALE DE L'AGENT
     # ========================================================
 
+    
+
     def executer(self):
-        
+       nombre_max_iterations = 8
+       iteration = 0
 
-        while True:
+       while iteration < nombre_max_iterations:
+          iteration += 1
 
-            # ------------------------------------------------
-            # 1. On envoie les messages au LLM
-            # ------------------------------------------------
+          print(f"Itération de l'agent : {iteration}/{nombre_max_iterations}")
 
-            response = self.client.chat.completions.create(
+        # 1. On envoie les messages au LLM
+          debut = time.perf_counter()
 
-                model= self.modele,
+          try:
+              response = self.client.chat.completions.create(
+                  model=self.modele,
+                  messages=self.conversation,
+                  tools=self.obtenir_outils_pour_llm()
+              )
+          except Exception as erreur:
+              print(
+                  f"Erreur lors de l'appel à OpenRouter : "
+                  f"{type(erreur).__name__}: {erreur}"
+              )
+              raise
+          duree = time.perf_counter() - debut
+          print(f"Temps de réponse OpenRouter : {duree:.2f} secondes")
 
-                messages=self.conversation,
+         # 2. On récupère le message du LLM
+          if response.choices is None or len(response.choices) == 0:
+            erreur = getattr(response, "error", None)
 
-                tools=self.obtenir_outils_pour_llm()
+            raise RuntimeError(
+                f"Le modèle n'a pas fourni de réponse exploitable : {erreur}"
             )
 
-           #print(response)
-            # ------------------------------------------------
-            # 2. On récupère le message du LLM
-            # ------------------------------------------------
+          message = response.choices[0].message
+
+         # 3. Est-ce que le LLM demande un outil ?
+          if message.tool_calls:
+             message_assistant= {
+                 "role": "assistant",
+                 "content": message.content,
+                 "tool_calls": [
+                     {
+                     "id":appel.id,
+                     "type": "function",
+                     "function":{ 
+                         "name": appel.function.name,
+                         "arguments": appel.function.arguments
+                 }
+                 }
+                 for appel in message.tool_calls
+                 
+                 ]
+             }
+
             
-            message = response.choices[0].message
+             self.memoire.enregistrer_message_structure(
+                self.conversation_id,
+                "assistant",
+                message_assistant
+               )
+            
+               # 4. On ajoute la réponse du LLM à l'historique
+             self.conversation.append(message_assistant)
+ 
+             # 5. On parcourt les appels d'outils
+             for appel in message.tool_calls:
+               resultat = self.execution_outil(appel)
 
+        
+                  # 6. On construit la réponse de l'outil
+               message_tool = {
+                    "role": "tool",
+                    "tool_call_id": appel.id,
+                    "content": str(resultat)
+                }
+               self.memoire.enregistrer_message_structure(
+                     self.conversation_id,
+                     "tool",
+                     message_tool )
+                # 7. On ajoute le résultat à l'historique
+               self.conversation.append(message_tool)
+     
+          else:
+            message_final = {
+                "role": "assistant",
+                "content": message.content
+            }
+            # 8. Le LLM n'a plus besoin d'outil
+            self.conversation.append(message_final)
 
-            # ------------------------------------------------
-            # 3. Est-ce que le LLM demande un outil ?
-            # ------------------------------------------------
+            self.memoire.enregistrer_message(
+                self.conversation_id,
+                "assistant",
+                message.content
+            )
 
-            if message.tool_calls:
+            return message.content
 
-                # On ajoute la réponse du LLM
-                # à l'historique
-
-                self.conversation.append(message)
-
-
-                # ------------------------------------------------
-                # 4. On parcourt les appels d'outils
-                # ------------------------------------------------
-                
-                for appel in message.tool_calls:
-
-                    resultat = self.execution_outil(appel)
-
-
-                    # ------------------------------------------------
-                    # 5. On construit la réponse de l'outil
-                    # ------------------------------------------------
-
-                    message_tool = {
-
-                        "role": "tool",# le tool veux dire: ce message contient le resultat d'un outil
-
-                        "tool_call_id": appel.id,
-
-                        "content": str(resultat)
-                    }
-
-
-                    # ------------------------------------------------
-                    # 6. On ajoute le résultat à l'historique
-                    # ------------------------------------------------
-
-                    self.conversation.append(message_tool)
-
-
-            # ------------------------------------------------
-            # 7. Le LLM n'a plus besoin d'outil
-            # ------------------------------------------------
-
-            else:
-                self.conversation.append(message)
-
-                return message.content
-
-
+       # 9. La limite d'itérations a été atteinte
+          raise RuntimeError(
+         f"L'agent a atteint sa limite de "
+         f"{nombre_max_iterations} itérations sans terminer."
+            )
     # ========================================================
     # MÉMOIRE
     # ========================================================
 
     def recevoir(self, message):
 
-        self.memoire.ajouter(message)
+      return  self.memoire.ajouter(message , self.nom)
 
 
     def lire_memoire(self):
 
-        return self.memoire.afficher()
+        return self.memoire.afficher(self.nom)
 
 
     def chercher(self, mot):
 
-        return self.memoire.rechercher(mot)
+        return self.memoire.rechercher(self.nom , mot)
 
 
-    def effacer_memoire(self):
+    def effacer_memoire(self , memoire_id):
 
-        self.memoire.effacer()
+        return self.memoire.supprimer_memoire(memoire_id, self.nom)
+
 
 
     def se_souvenir(self, information):
 
-        resultat = self.memoire.rechercher(information)
+        resultat = self.memoire.rechercher(self.nom , information)
 
         return len(resultat) > 0
     def fermer_ligne(self):
           self.memoire.fermer()
        
-           
+    def charger_conversation(self):
+        self.conversation = self.memoire.charger_historique_pour_agent(self.conversation_id)      
        
 
     
@@ -315,6 +371,11 @@ class Agent:
     # ========================================================
 
     def discuter(self , message):
+        self.memoire.enregistrer_message(
+        self.conversation_id,
+        "user",
+        message
+     )
 
         self.conversation.append( {
             "role" : "user",
@@ -344,145 +405,8 @@ class Agent:
     # ANCIEN SYSTÈME DE DÉTECTION
     # ========================================================
 
-    """def choisir_action(self, message):
-
-        action = []
-
-        liste1 = [
-            "cherche",
-            "recherche",
-            "trouve",
-            "retrouve"
-        ]
-
-        liste2 = [
-            "important",
-            "urgent",
-            "urgence"
-        ]
-
-        for k in liste1:
-
-            if k.lower() in message.lower():
-
-                action.append("rechercher")
 
 
-        for k in liste2:
-
-            if k.lower() in message.lower():
-
-                action.append("retenir")
-
-
-        if len(action) == 0:
-
-            action.append("repondre")
-
-
-        return action"""
-
-
-    """def analyser_message(self, message):
-
-        action1 = self.choisir_action(message)
-
-        for l in action1:
-
-            if l == "rechercher":
-
-                mot = self.extrai_donnees(message)
-
-                return {
-                    "action": action1,
-                    "mot": mot
-                }"""
-
-
-    """def extrai_donnees(self, message):
-
-        liste_nom = [
-            "Bob",
-            "Alvine",
-            "Alice",
-            "Marine",
-            "Franck"
-        ]
-
-        for nom in liste_nom:
-
-            if nom.lower() in message.lower().split():
-
-                return nom.lower()"""
-
-
-    """def executer_action(self, analyse, message):
-
-        resultat = []
-
-        for k in analyse["action"]:
-
-            if k.lower() == "rechercher":
-
-                resultat.append(
-                    self.chercher(analyse["mot"])
-                )
-
-
-            elif k.lower() == "retenir":
-
-                resultat.append(
-                    self.recevoir_et_retenir(message)
-                )
-
-
-            elif k.lower() == "repondre":
-
-                resultat.append(
-                    "Je dois répondre à ce message"
-                )
-
-
-        return resultat """
-
-
-    """def traiter_message(self, message):
-
-        analyse = self.analyser_message(message)
-
-        return self.executer_action(
-            analyse,
-            message
-        )"""
-
-
-    # ========================================================
-    # AFFICHER LES OUTILS
-    # ========================================================
-
-    def dictionaire(self):
-
-        for nom in self.outils:
-
-            outil = self.outils[nom]
-
-            print("nom :", nom)
-
-            print("outil :", outil)
-
-
-# ============================================================
-# CRÉATION DES AGENTS
-# ============================================================
-
-agent1 = Agent("Alice", "nvidia/nemotron-3-ultra-550b-a55b:free")
-
-agent2 = Agent("Bob", "nvidia/nemotron-3-ultra-550b-a55b:free")
-
-
-# ============================================================
-# MESSAGE DE DÉPART
-# ============================================================
 
 
 
@@ -490,12 +414,22 @@ agent2 = Agent("Bob", "nvidia/nemotron-3-ultra-550b-a55b:free")
 # ============================================================
 # LANCEMENT DE L'AGENT
 # ============================================================
-#agent1.discuter("recherche alice dans ma memoire ")
-agent2.discuter("Recherche Bob dans ma base de donnés et retient que ses donnés sont précieu ")
-#agent1.discuter("Recherche Alice dans la base de données et retient que cette cela est important")
-resultat = agent2.executer()
-print(resultat)
-#print(resultat)
-#print(agent2.lire_memoire())
-agent2.fermer_ligne()
-agent1.fermer_ligne()
+
+if __name__ == "__main__":
+    modele = "nvidia/nemotron-3-ultra-550b-a55b:free"
+
+    memoire_alice = unbenannt9.Memoire()
+    memoire_bob = unbenannt9.Memoire()
+
+    agent1 = Agent("Alice", modele, memoire_alice  , 1)
+    agent2 = Agent("Bob", modele, memoire_bob , 1)
+
+    try:
+        outils = agent1.obtenir_outils_pour_llm()
+
+        for outil in outils:
+            print(outil["function"]["name"])
+
+    finally:
+        agent1.fermer_ligne()
+        agent2.fermer_ligne()

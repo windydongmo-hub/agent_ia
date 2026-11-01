@@ -1,15 +1,20 @@
 #Agent IA
+from service_conversation import ServiceConversation
+from unbenannt7 import Agent
 from fastapi import FastAPI ,HTTPException , Depends
 from pydantic import BaseModel
 from   unbenannt9 import Memoire
-
+import os
 def fournir_memoire():
     memoire = Memoire()
     try:
-        yield memoire # yiel permet de donner la memoire á l'endpoint et mettre lafonction sur pause
+        yield memoire # yiel permet de donner la memoire á l'endpoint et mettre la fonction sur pause
     finally: 
         memoire.fermer()
-
+def fournir_agent(memoire: Memoire = Depends(fournir_memoire)):
+    modele = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    agent = Agent("Alice" , modele , memoire)
+    return agent
 app = FastAPI()
 class Message(BaseModel):
     message: str
@@ -52,15 +57,40 @@ def modifier_memoire(memoire_id: int ,modifier: modificationmemoire, memoire: Me
   resultat =   memoire.modifier_memoire(modifier.contenu, memoire_id) 
   
   if resultat is False:
-      raise HTTPException( statut_code = 404 , detail=  "Mémoire introuvable")
+      raise HTTPException( status_code = 404 , detail=  "Mémoire introuvable")
   return {"message" : "Memoire modifié avec succès"}
 
 @app.delete("/memoires/{memoire_id}")
-def supprimer__la_memoire(memoire_id : int , memoire : Memoire = Depends(fournir_memoire) ):
-    resultat =  memoire.supprimer_memoire(memoire_id)
+def supprimer__la_memoire(memoire_id : int, nom:str , memoire : Memoire = Depends(fournir_memoire) ):
+    resultat =  memoire.supprimer_memoire(memoire_id ,nom)
     if  resultat is False:
-        raise HTTPException( statuts_code = 404 , detail = "Mémoire introuvable")
-    return {"message": " mémoire suprimé avec succès"}    
+        raise HTTPException( status_code = 404 , detail = "Mémoire introuvable")
+    return {"message": " mémoire suprimé avec succès"}   
+class MessageAgent(BaseModel):
+    message : str
+    conversation_id : int | None = None
+@app.post("/agent/message")
+def envoyer_message(
+    donnees: MessageAgent,
+    memoire: Memoire = Depends(fournir_memoire)
+):
+
+    service = ServiceConversation(memoire)
+
+    modele = "nvidia/nemotron-3-ultra-550b-a55b:free"
+
+    reponse = service.envoyer_message(
+        nom="Alice",
+        modele=modele,
+        conversation_id=donnees.conversation_id,
+        message=donnees.message
+    )
+
+    return {"reponse": reponse}
+    
+        
+### Creation des Agents
+
 
 #Fonctionnalités de test 
 #Nouvelles fonctionnalite

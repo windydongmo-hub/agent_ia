@@ -30,8 +30,17 @@
   - `.dockerignore` exclut maintenant `backups/` (vérifié avec `cat -A`) ;
     a bien expliqué pourquoi `.env/` serait une erreur
   - Premier commit propre fait : `c472c0b` (`.gitignore` et `.dockerignore`)
-  - En cours : commit de la documentation, puis commit du code existant
-    (relire `git diff`, écrire le message soi-même)
+  - Commit docs fait puis corrigé avec `--amend` : `e9e4952`
+    (a vu que l'identifiant change : d'où la règle « jamais après push »)
+  - Commit de code fait : `2e821c0` (`refactor:`, titre court + corps)
+  - Notion vue : titre de moins de 72 caractères, verbe à l'infinitif,
+    détails dans le corps (second `-m`)
+  - En cours : commit du journal, `git push -u`, pull request en brouillon
+  - A compris le changement du code : la connexion vient de
+    `database/connexion.py` et est passée à `Memoire` (injection de dépendance)
+  - Notion vue : commit ≠ push ≠ fusion ; du code inachevé peut vivre sur une
+    branche et dans une pull request en brouillon, jamais dans la branche principale
+  - En cours : corriger le message docs, puis commit du code (préfixe à proposer)
   - Notions vues : lire `xxd`, `cat -A`, `git check-ignore -v`, LF et CRLF
 - [ ] Leçon 2 : renommer les modules, retirer les fichiers inutiles
 - [ ] Leçon 3 : dépendances, configuration et démarrage Docker

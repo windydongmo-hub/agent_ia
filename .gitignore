@@ -3,3 +3,4 @@ Dongmo-key.txt
 __pycache__/
 *.pyc
 .env
+backups/

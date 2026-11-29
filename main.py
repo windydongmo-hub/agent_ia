@@ -1,4 +1,5 @@
 #Agent IA
+from database.connexion import creer_connexion
 from service_conversation import ServiceConversation
 from unbenannt7 import Agent
 from fastapi import FastAPI ,HTTPException , Depends
@@ -6,15 +7,14 @@ from pydantic import BaseModel
 from   unbenannt9 import Memoire
 import os
 def fournir_memoire():
-    memoire = Memoire()
+    connexion = creer_connexion()
+    memoire = Memoire(connexion)
     try:
         yield memoire # yiel permet de donner la memoire á l'endpoint et mettre la fonction sur pause
     finally: 
         memoire.fermer()
-def fournir_agent(memoire: Memoire = Depends(fournir_memoire)):
-    modele = "nvidia/nemotron-3-ultra-550b-a55b:free"
-    agent = Agent("Alice" , modele , memoire)
-    return agent
+        connexion.close()
+
 app = FastAPI()
 class Message(BaseModel):
     message: str
@@ -67,6 +67,7 @@ def supprimer__la_memoire(memoire_id : int, nom:str , memoire : Memoire = Depend
         raise HTTPException( status_code = 404 , detail = "Mémoire introuvable")
     return {"message": " mémoire suprimé avec succès"}   
 class MessageAgent(BaseModel):
+    utilisateur_id: int
     message : str
     conversation_id : int | None = None
 @app.post("/agent/message")
@@ -78,15 +79,19 @@ def envoyer_message(
     service = ServiceConversation(memoire)
 
     modele = "nvidia/nemotron-3-ultra-550b-a55b:free"
-
-    reponse = service.envoyer_message(
-        nom="Alice",
+    try: 
+      resultat = service.envoyer_message(
+        
         modele=modele,
+        utilisateur_id=donnees.utilisateur_id,
         conversation_id=donnees.conversation_id,
         message=donnees.message
     )
+    except ValueError as erreur:
+        raise HTTPException(status_code=404 ,
+                            detail= str(erreur) )
 
-    return {"reponse": reponse}
+    return resultat 
     
         
 ### Creation des Agents

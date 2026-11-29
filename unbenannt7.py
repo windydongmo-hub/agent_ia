@@ -33,12 +33,13 @@ cle = os.environ["OPENROUTER_API_KEY"]
 
 class Agent:
 
-    def __init__(self, nom, modele , memoire, conversation_id):
+    def __init__(self, nom, modele , memoire, conversation_id , utilisateur_id):
 
         self.nom = nom
         self.modele = modele
 
         self.memoire = memoire
+        self.utilisateur_id = utilisateur_id
         self.conversation_id = conversation_id
         self.conversation = [] 
         self.client =  OpenAI(
@@ -261,8 +262,9 @@ class Agent:
  
              # 5. On parcourt les appels d'outils
              for appel in message.tool_calls:
+               
                resultat = self.execution_outil(appel)
-
+            
         
                   # 6. On construit la réponse de l'outil
                message_tool = {
@@ -294,7 +296,7 @@ class Agent:
             return message.content
 
        # 9. La limite d'itérations a été atteinte
-          raise RuntimeError(
+       raise RuntimeError(
          f"L'agent a atteint sa limite de "
          f"{nombre_max_iterations} itérations sans terminer."
             )
@@ -332,9 +334,9 @@ class Agent:
           self.memoire.fermer()
        
     def charger_conversation(self):
-        self.conversation = self.memoire.charger_historique_pour_agent(self.conversation_id)      
-       
-
+        self.conversation = self.memoire.charger_historique_pour_agent(self.conversation_id, self.utilisateur_id)      
+        
+        
     
 
     # ========================================================
@@ -421,10 +423,11 @@ if __name__ == "__main__":
     memoire_alice = unbenannt9.Memoire()
     memoire_bob = unbenannt9.Memoire()
 
-    agent1 = Agent("Alice", modele, memoire_alice  , 1)
-    agent2 = Agent("Bob", modele, memoire_bob , 1)
+    agent1 = Agent("Alice", modele, memoire_alice  , 1, 1)
+    agent2 = Agent("Bob", modele, memoire_bob , 1, 2)
 
     try:
+        print( agent1.executer())
         outils = agent1.obtenir_outils_pour_llm()
 
         for outil in outils:

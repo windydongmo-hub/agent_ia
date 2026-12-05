@@ -27,6 +27,9 @@ La demande reste à valider avec de vrais clients.
   la solution, puis il réexplique avec ses mots.
 - Expliquer chaque commande et chaque nouvelle ligne de code.
 - Une seule leçon à la fois. Introduire une technologie quand le produit en a besoin.
+- Aller à l'essentiel : peu de questions écrites, surtout pour les étapes
+  mécaniques. Après un essai, donner la correction et faire pratiquer.
+  Garder les longues réflexions pour les notions importantes.
 - Relier les problèmes aux mathématiques appliquées quand c'est utile
   (affectation, appariement probabiliste, statistiques robustes, évaluation).
 - Terminal : Ubuntu 24.04 (WSL), dossier `~/ia_Agent`.

@@ -11,5 +11,5 @@ def creer_connexion():
         dbname=os.environ["POSTGRES_DB"],
         user=os.environ["POSTGRES_USER"],
         password=os.environ["POSTGRES_PASSWORD"],
-        port=5433
+        port=int(os.environ.get("POSTGRES_PORT", 5432))
     )

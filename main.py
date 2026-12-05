@@ -1,10 +1,10 @@
 #Agent IA
 from database.connexion import creer_connexion
 from service_conversation import ServiceConversation
-from unbenannt7 import Agent
+
 from fastapi import FastAPI ,HTTPException , Depends
 from pydantic import BaseModel
-from   unbenannt9 import Memoire
+from   memoire import Memoire
 import os
 def fournir_memoire():
     connexion = creer_connexion()

@@ -15,7 +15,7 @@ import time
 import json
 from openai import OpenAI
 import os
-import unbenannt9
+
 
 
 # ============================================================
@@ -413,26 +413,3 @@ class Agent:
 
 
 
-# ============================================================
-# LANCEMENT DE L'AGENT
-# ============================================================
-
-if __name__ == "__main__":
-    modele = "nvidia/nemotron-3-ultra-550b-a55b:free"
-
-    memoire_alice = unbenannt9.Memoire()
-    memoire_bob = unbenannt9.Memoire()
-
-    agent1 = Agent("Alice", modele, memoire_alice  , 1, 1)
-    agent2 = Agent("Bob", modele, memoire_bob , 1, 2)
-
-    try:
-        print( agent1.executer())
-        outils = agent1.obtenir_outils_pour_llm()
-
-        for outil in outils:
-            print(outil["function"]["name"])
-
-    finally:
-        agent1.fermer_ligne()
-        agent2.fermer_ligne()

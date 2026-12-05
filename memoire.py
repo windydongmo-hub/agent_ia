@@ -196,15 +196,3 @@ class Memoire:
         raise ValueError(  f"L'utilisateur ayant l'identifiant {utilisateur_id} n'existe pas ")
        return resultat[0] 
          
-     
-if __name__== "__main__"  :
-    #print(memoire.rechercher("SQL"))
-     memoire = Memoire()
-     try:
-         
-         resultat = memoire.obtenir_nom_utilisateur(1)
-         #resultat = memoire.rechercher("Bob" , "docker")
-         print(resultat)
-     finally:
-             
-        memoire.fermer()

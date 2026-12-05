@@ -1,5 +1,5 @@
-from unbenannt7 import Agent
-from unbenannt9 import Memoire
+from agent import Agent
+
 
 class ServiceConversation:
     def __init__(self ,memoire):

@@ -7,15 +7,10 @@ import json
 import psycopg 
 import os
 class Memoire:
-    def __init__(self):
-        #self.nom = nom
-        self.connexion = psycopg.connect( 
-            host = os.environ["POSTGRES_HOST"],
-            dbname = os.environ["POSTGRES_DB"],
-            user  = os.environ["POSTGRES_USER"],
-            password = os.environ["POSTGRES_PASSWORD"],
-            port = 5433 )
-        self.curseur = self.connexion.cursor()
+    def __init__(self, connexion): # Ne cree plus lui-même sa propre connexion
+      self.connexion = connexion
+      self.curseur = connexion.cursor()
+      
 
     def rechercher (self , nom, mot):
        requete = """ select m.contenu from agents as a join memoires as m on a.id = m.agent_id  where a.nom = %s and m.contenu ilike %s; """
@@ -24,14 +19,22 @@ class Memoire:
         
        resultat = self.curseur.fetchall()
        return resultat
-    def charger_historique(self , conversation_id):
-        requete = """ select role, contenu from messages where conversation_id = %s order by id; """
-        self.curseur.execute(requete , (conversation_id,))
+    def charger_historique(self , conversation_id , utilisateur_id):
+        requete = """
+        SELECT m.role, m.contenu
+        FROM messages AS m
+        JOIN conversations AS c
+            ON c.id = m.conversation_id
+        WHERE m.conversation_id = %s
+        AND c.utilisateur_id = %s
+        ORDER BY m.id;
+    """
+        self.curseur.execute(requete , (conversation_id, utilisateur_id))
         resultat = self.curseur.fetchall()
         return resultat
     
-    def charger_historique_pour_agent(self , conversation_id):
-        resultat = self.charger_historique(conversation_id)
+    def charger_historique_pour_agent(self , conversation_id , utilisateur_id):
+        resultat = self.charger_historique(conversation_id , utilisateur_id)
         historique = []
         for role , contenu in resultat:
              donnees = None
@@ -56,7 +59,7 @@ class Memoire:
 
     def fermer(self):
        self.curseur.close()
-       self.connexion.close()
+      
        return "La connexion est bien fermer" 
     def recherche_id(self , nom):
        requete = """ select a.id from agents as a where a.nom  ilike %s;  """ 
@@ -159,28 +162,37 @@ class Memoire:
 
       self.connexion.commit()
       return resultat[0]
-    def conversation_existe(self, conversation_id):
+    def conversation_existe(self, conversation_id ,utilisateur_id ):
      requete = """
         SELECT EXISTS (
             SELECT 1
             FROM conversations
             WHERE id = %s
+            AND utilisateur_id = %s
         );
       """
 
-     self.curseur.execute(requete, (conversation_id,))
+     self.curseur.execute(requete, (conversation_id, utilisateur_id ))
      resultat = self.curseur.fetchone()
-    
      return resultat[0]
+    def lister_conversations(self, utilisateur_id):
+     requete = """
+        SELECT id, titre, cree_le
+        FROM conversations
+        WHERE utilisateur_id = %s
+        ORDER BY cree_le DESC;
+      """
 
-if __name__== "__main__"  :
-    #print(memoire.rechercher("SQL"))
-     memoire = Memoire()
-     try:
+     self.curseur.execute(requete, (utilisateur_id,))
+     resultat = self.curseur.fetchall()
+
+     return resultat
+    def obtenir_nom_utilisateur(self , utilisateur_id):
+       requete = """select nom from utilisateurs where utilisateurs.id = %s"""
+       self.curseur.execute(requete , (utilisateur_id,))
+       resultat = self.curseur.fetchone()
+      
+       if resultat is None:       
+        raise ValueError(  f"L'utilisateur ayant l'identifiant {utilisateur_id} n'existe pas ")
+       return resultat[0] 
          
-         resultat = memoire.charger_historique_pour_agent(1)
-         #resultat = memoire.rechercher("Bob" , "docker")
-         print(resultat)
-     finally:
-             
-        memoire.fermer()

@@ -2,7 +2,7 @@ services:
   api:
     build: .
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     environment:
       POSTGRES_HOST: db
       POSTGRES_USER: ${POSTGRES_USER}

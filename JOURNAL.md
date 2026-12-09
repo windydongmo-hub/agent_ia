@@ -2,7 +2,7 @@
 
 ## Où on en est
 - Palier 0 : fondations. Branche `chore/assainissement`.
-- Leçon 1 terminée. Leçon en cours : 2 (renommer, nettoyer).
+- Leçons 1 et 2 terminées. Leçon en cours : 3 (Docker).
 
 ## Paliers
 0. Fondations : Git propre, noms clairs, pytest, Docker, CI
@@ -49,7 +49,7 @@
     branche et dans une pull request en brouillon, jamais dans la branche principale
   - En cours : corriger le message docs, puis commit du code (préfixe à proposer)
   - Notions vues : lire `xxd`, `cat -A`, `git check-ignore -v`, LF et CRLF
-- [ ] Leçon 2 : renommer les modules, retirer les fichiers inutiles
+- [x] Leçon 2 : renommer les modules, retirer les fichiers inutiles
   - Noms proposés par l'utilisateur : `agent.py` et `memoire.py` (sans accent)
   - Fait : `git mv` des deux fichiers ; vu `ModuleNotFoundError` en direct
   - Erreurs de raisonnement corrigées : `grep "Agent"` trouvait aussi
@@ -57,9 +57,47 @@
     « utilisé », ni « qui fonctionne »
   - Fait : imports corrigés, blocs `__main__` cassés et `test.py` supprimés ;
     vérifié (`grep` vide, `import main` sans erreur, diff relu)
-  - En cours : commit du renommage, commit docs, `git push`
-  - Ensuite : supprimer `main.py.bak`, `nano.*.save`, `test_mount.txt`
+  - Commits `c73d6ec` (renommage) et `f9c0cc9` (docs), poussés
+  - Erreur répétée 2 fois : `refactor:` utilisé pour des fichiers `.md`
+    (doit être `docs:`, en minuscule, verbe à l'infinitif) ; à vérifier au
+    prochain commit de documentation
+  - Fichiers inutiles supprimés avec `git rm`, message corrigé avec
+    `--amend`, poussé : `8c40380`
 - [ ] Leçon 3 : dépendances, configuration et démarrage Docker
+  - Constats : Docker Engine installé dans Ubuntu (`docker.io`), mais pas
+    Docker Compose ; `requirements.txt` en UTF-16 avec CRLF (créé sous
+    Windows) et sans `openai` ni `python-dotenv` ; clé OpenRouter non transmise
+    au conteneur ; port `5433` écrit en dur ; tables seulement dans l'ancien
+    volume `ia_agent_postgres_data`
+  - Méthode : lancer, lire l'erreur, corriger, relancer
+  - Fait : `docker-compose-v2` installé, `requirements.txt` régénéré
+    (non commité) ; l'image se construit
+  - A prédit seul le `KeyError: 'OPENROUTER_API_KEY'` ✅
+  - Notions vues : lire une trace d'erreur de bas en haut ; secrets transmis au
+    lancement (`environment` + `${...}`), jamais copiés dans l'image
+  - Clé ajoutée dans `compose.yaml` : l'API démarre (`Up`) ✅
+  - A prédit seul l'erreur du port `5433` ✅ (`Internal Server Error`)
+  - Notion vue : port de l'hôte (5433) et port du conteneur (5432) ;
+    entre conteneurs, on utilise le nom du service (`db`) et le port interne
+  - Écrit seul : `port=int(os.environ.get("POSTGRES_PORT", "5432"))` ✅
+  - `GET /memoire/1` renvoie 200 depuis Docker : le projet démarre 🎉
+  - Expliqué en détail : conteneur ≠ machine virtuelle, réseau Docker, DNS par
+    nom de service, publication de ports, `127.0.0.1` contre `0.0.0.0`,
+    PostgreSQL ne parle pas HTTP
+  - Commits `5634679` (`build:`) et `16bb679` (`fix:`, corrigé avec
+    `--amend`), poussés
+  - Dockerfile réordonné : reconstruction en 1,3 s au lieu de 44 s (`CACHED`)
+  - API limitée à `127.0.0.1:8001` (vérifié avec `docker compose ps`)
+  - 2 commits faits mais messages fautifs (fautes, nom au lieu de verbe,
+    « ajout du cache » inexact) ; non poussés : refaire avec
+    `git reset --soft HEAD~2` (notion nouvelle)
+  - En cours : refaire les 2 commits, commit docs, push
+  - Reste dans la leçon 3 : limiter le port de l'API à `127.0.0.1`, ordre des
+    couches du Dockerfile (cache)
+  - Dockerfile, 1er essai : 2 `COPY` mais `RUN pip install` encore après
+    `COPY . .` ; corrigé (installer entre les deux `COPY`)
+  - Idée pour la leçon 6 : vérifier automatiquement le format des messages
+    de commit dans la CI
 - [ ] Leçon 4 : premiers tests avec pytest
 - [ ] Leçon 5 : corriger transactions et historique de l'agent
 - [ ] Leçon 6 : GitHub Actions

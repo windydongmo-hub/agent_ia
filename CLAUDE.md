@@ -48,6 +48,8 @@ La demande reste à valider avec de vrais clients.
 ## Structure actuelle
 - `main.py` : routes FastAPI
 - `service_conversation.py` : lancement d'une conversation
-- `unbenannt7.py` : classe `Agent` (à renommer)
-- `unbenannt9.py` : classe `Memoire` (à renommer)
-- `database/connexion.py` : connexion PostgreSQL
+- `agent.py` : classe `Agent` (boucle LLM et outils)
+- `memoire.py` : classe `Memoire` (requêtes SQL)
+- `database/connexion.py` : connexion PostgreSQL (port lu depuis `POSTGRES_PORT`)
+- `Dockerfile`, `compose.yaml` : API et PostgreSQL dans Docker
+  (API sur `127.0.0.1:8001`, base sur `127.0.0.1:5433`)

@@ -2,7 +2,7 @@
 
 ## Où on en est
 - Palier 0 : fondations. Branche `chore/assainissement`.
-- Leçons 1 et 2 terminées. Leçon en cours : 3 (Docker).
+- Leçons 1 à 4 terminées. Prochaine : 5 (corriger deux bugs en TDD).
 
 ## Paliers
 0. Fondations : Git propre, noms clairs, pytest, Docker, CI
@@ -63,7 +63,7 @@
     prochain commit de documentation
   - Fichiers inutiles supprimés avec `git rm`, message corrigé avec
     `--amend`, poussé : `8c40380`
-- [ ] Leçon 3 : dépendances, configuration et démarrage Docker
+- [x] Leçon 3 : dépendances, configuration et démarrage Docker
   - Constats : Docker Engine installé dans Ubuntu (`docker.io`), mais pas
     Docker Compose ; `requirements.txt` en UTF-16 avec CRLF (créé sous
     Windows) et sans `openai` ni `python-dotenv` ; clé OpenRouter non transmise
@@ -91,14 +91,33 @@
   - 2 commits faits mais messages fautifs (fautes, nom au lieu de verbe,
     « ajout du cache » inexact) ; non poussés : refaire avec
     `git reset --soft HEAD~2` (notion nouvelle)
-  - En cours : refaire les 2 commits, commit docs, push
+  - Refaits avec `git reset --soft HEAD~2` : `43f523c`, `05f80a8`, poussés
+  - Commit docs `953ebd2` : `doc:` sans espace au lieu de `docs: ` (poussé)
+- [x] Leçon 4 : premiers tests avec pytest
+  - Plan : pytest dans `requirements-dev.txt` (pas dans l'image), tester
+    `Agent.execution_outil` avec une fausse mémoire (injection de dépendance),
+    lancer avec `python -m pytest`
+  - Fait : pytest installé, `requirements-dev.txt`, `tests/conftest.py`,
+    premier test qui passe (`1 passed`)
+  - Bloqué pour écrire seul les tests suivants : guidage en 3 niveaux
+    (un test expliqué, un test à trous, un test seul) + recette en 3 questions
+  - Erreurs corrigées : `{p}` copié depuis `agent.py` (variable inconnue dans
+    le test) ; nom sans `test_` (ignoré par pytest) ; résultat attendu deviné
+    au lieu de suivre le chemin du code
+  - 4 tests écrits ; vu un test échouer volontairement et lu le diff de pytest
+  - Incident : `>` au lieu de `>>` a écrasé `.gitignore` (secrets plus ignorés) ;
+    détecté avant push ; réparé avec `git restore --source=HEAD~1`, puis
+    `git add` + `git commit --amend --no-edit`
+  - Leçons : relire `git diff --staged` et le résumé (`deletions`) avant de
+    commiter ; `--amend` ne prend que ce qui est préparé ; pytest ignore
+    lui-même `.pytest_cache/`
+  - Commit `042e636` : `test: ajouter les premiers tests de l'agent` (3 fichiers)
   - Reste dans la leçon 3 : limiter le port de l'API à `127.0.0.1`, ordre des
     couches du Dockerfile (cache)
   - Dockerfile, 1er essai : 2 `COPY` mais `RUN pip install` encore après
     `COPY . .` ; corrigé (installer entre les deux `COPY`)
   - Idée pour la leçon 6 : vérifier automatiquement le format des messages
     de commit dans la CI
-- [ ] Leçon 4 : premiers tests avec pytest
 - [ ] Leçon 5 : corriger transactions et historique de l'agent
 - [ ] Leçon 6 : GitHub Actions
 

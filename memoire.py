@@ -196,3 +196,5 @@ class Memoire:
         raise ValueError(  f"L'utilisateur ayant l'identifiant {utilisateur_id} n'existe pas ")
        return resultat[0] 
          
+    def annuler(self):
+        self.connexion.rollback()

@@ -42,3 +42,22 @@ def test_appel_valide_qui_renvoie_ce_que_donne_la_memoire():
     resultat = agent.execution_outil(creer_appel("rechercher", '{"mot":"docker"}'))
 
     assert   resultat == [("Bob apprend docker",)]
+
+class MemoireQuiPlante:
+    def __init__(self):
+        self.annulee = False
+
+    def rechercher(self, nom, mot):
+        raise Exception("erreur SQL simulée")
+
+    def annuler(self):
+        self.annulee = True
+
+
+def test_erreur_dans_un_outil_annule_la_transaction():
+    memoire = MemoireQuiPlante()
+    agent = Agent("Bob", "modele", memoire, 1, 1)
+
+    agent.execution_outil(creer_appel("rechercher", '{"mot": "docker"}'))
+
+    assert memoire.annulee is True    

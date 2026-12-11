@@ -182,7 +182,7 @@ class Agent:
                 f"Erreur dans l'outil '{nom_outil}' : "
                 f"{type(erreur).__name__}: {erreur}"
             )  
-              
+        self.memoire.annuler()      
         return "Une erreur est survenue pendant l'exécution de l'outil "
        
 
